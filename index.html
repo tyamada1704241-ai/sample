@@ -4,67 +4,75 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#10251d">
-  <title>野球 得点カウンター</title>
+  <title>野球 スコアボード</title>
   <style>
-    :root { color-scheme: dark; --bg:#10251d; --panel:#1b352a; --line:#355444; --text:#f4f7f2; --muted:#b9c9bf; --accent:#b9ed75; }
+    :root { color-scheme:dark; --bg:#10251d; --panel:#1b352a; --line:#456452; --text:#f4f7f2; --muted:#b9c9bf; --accent:#b9ed75; }
     * { box-sizing:border-box; }
-    body { margin:0; min-height:100svh; display:grid; place-items:center; padding:24px 16px; background:radial-gradient(ellipse at top, #254735 0%, var(--bg) 68%); color:var(--text); font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; }
-    main { width:min(100%, 560px); }
+    body { margin:0; min-height:100svh; padding:24px 12px; background:radial-gradient(ellipse at top,#254735 0%,var(--bg) 68%); color:var(--text); font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; }
+    main { width:min(100%,1100px); margin:0 auto; }
     .eyebrow { text-align:center; color:var(--accent); letter-spacing:.18em; font-size:.78rem; font-weight:800; }
-    h1 { text-align:center; margin:8px 0 28px; font-size:clamp(1.65rem,6vw,2.25rem); }
-    .board { background:rgba(27,53,42,.96); border:1px solid var(--line); border-radius:24px; padding:clamp(18px,5vw,30px); box-shadow:0 18px 50px #0005; }
-    .teams { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-    .team { min-width:0; text-align:center; padding:18px 12px 20px; border:1px solid var(--line); border-radius:18px; background:#142a21; }
-    .team-name { font-size:1.15rem; font-weight:800; }
-    .score { font-variant-numeric:tabular-nums; font-size:clamp(4.5rem,20vw,7rem); line-height:1.12; font-weight:900; margin:12px 0 18px; }
-    button { font:inherit; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
-    .add { width:100%; min-height:64px; border:0; border-radius:14px; background:var(--accent); color:#17251a; font-size:1.35rem; font-weight:900; box-shadow:0 4px 0 #7cae43; }
-    .add:active { transform:translateY(2px); box-shadow:0 2px 0 #7cae43; }
-    .add:focus-visible,.reset:focus-visible { outline:3px solid white; outline-offset:3px; }
-    .actions { display:flex; justify-content:center; margin-top:22px; }
-    .reset { min-height:46px; padding:0 22px; border:1px solid #789184; border-radius:999px; background:transparent; color:var(--text); font-weight:700; }
-    .hint { text-align:center; color:var(--muted); font-size:.85rem; margin:18px 0 0; }
-    @media (max-width:360px) { .teams { gap:8px; } .team { padding:14px 8px 16px; } .team-name { font-size:1rem; } .add { min-height:58px; } }
+    h1 { text-align:center; margin:8px 0 24px; font-size:clamp(1.6rem,5vw,2.2rem); }
+    .board { background:rgba(27,53,42,.96); border:1px solid var(--line); border-radius:20px; padding:16px 12px 20px; box-shadow:0 18px 50px #0005; }
+    .scroll { overflow-x:auto; overscroll-behavior-x:contain; border-radius:12px; scrollbar-color:#789184 #142a21; }
+    table { border-collapse:separate; border-spacing:3px; min-width:100%; width:max-content; }
+    th,td { min-width:48px; text-align:center; padding:0; }
+    thead th { height:42px; color:var(--muted); font-size:.9rem; }
+    th.team { min-width:82px; text-align:left; padding:0 8px; position:sticky; left:0; z-index:2; background:#1b352a; }
+    th.total,td.total { min-width:58px; position:sticky; right:0; z-index:1; background:#294737; }
+    thead th.total { z-index:3; }
+    .team-name { font-weight:800; white-space:nowrap; }
+    .inning { width:48px; height:58px; border:1px solid var(--line); border-radius:9px; background:#142a21; color:var(--text); font-size:1.2rem; font-weight:800; }
+    .inning:active { background:#355a40; }
+    .inning:focus-visible,.reset:focus-visible { outline:3px solid white; outline-offset:2px; }
+    td.total { border-radius:9px; font-size:1.45rem; font-weight:900; font-variant-numeric:tabular-nums; }
+    .actions { display:flex; justify-content:center; margin-top:18px; }
+    .reset { min-height:46px; padding:0 24px; border:1px solid #789184; border-radius:999px; background:transparent; color:var(--text); font:inherit; font-weight:700; cursor:pointer; }
+    .hint { text-align:center; color:var(--muted); font-size:.85rem; line-height:1.6; margin:16px 4px 0; }
+    @media (max-width:480px) { body { padding:20px 8px; } .board { padding:12px 8px 16px; } th,td { min-width:44px; } .inning { width:44px; height:54px; } th.team { min-width:72px; } }
   </style>
 </head>
 <body>
   <main>
     <div class="eyebrow">BASEBALL SCOREBOARD</div>
-    <h1>野球 得点カウンター</h1>
-    <section class="board" aria-label="得点ボード">
-      <div class="teams">
-        <section class="team" aria-label="先攻">
-          <div class="team-name">先攻</div>
-          <div class="score" id="home-score" aria-live="polite">0</div>
-          <button class="add" type="button" id="home-add" aria-label="先攻に1点追加">＋１</button>
-        </section>
-        <section class="team" aria-label="後攻">
-          <div class="team-name">後攻</div>
-          <div class="score" id="away-score" aria-live="polite">0</div>
-          <button class="add" type="button" id="away-add" aria-label="後攻に1点追加">＋１</button>
-        </section>
+    <h1>野球 スコアボード</h1>
+    <section class="board" aria-label="1回から15回までの得点ボード">
+      <div class="scroll" tabindex="0" aria-label="左右にスクロールして各回の得点を確認・入力できます">
+        <table>
+          <thead><tr><th class="team">チーム</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>13</th><th>14</th><th>15</th><th class="total">R</th></tr></thead>
+          <tbody>
+            <tr><th class="team"><span class="team-name">先攻</span></th><td><button class="inning" type="button" data-team="0" data-inning="0" aria-label="先攻 1回に1点追加">0</button></td><td><button class="inning" type="button" data-team="0" data-inning="1" aria-label="先攻 2回に1点追加">0</button></td><td><button class="inning" type="button" data-team="0" data-inning="2" aria-label="先攻 3回に1点追加">0</button></td><td><button class="inning" type="button" data-team="0" data-inning="3" aria-label="先攻 4回に1点追加">0</button></td><td><button class="inning" type="button" data-team="0" data-inning="4" aria-label="先攻 5回に1点追加">0</button></td><td><button class="inning" type="button" data-team="0" data-inning="5" aria-label="先攻 6回に1点追加">0</button></td><td><button class="inning" type="button" data-team="0" data-inning="6" aria-label="先攻 7回に1点追加">0</button></td><td><button class="inning" type="button" data-team="0" data-inning="7" aria-label="先攻 8回に1点追加">0</button></td><td><button class="inning" type="button" data-team="0" data-inning="8" aria-label="先攻 9回に1点追加">0</button></td><td><button class="inning" type="button" data-team="0" data-inning="9" aria-label="先攻 10回に1点追加">0</button></td><td><button class="inning" type="button" data-team="0" data-inning="10" aria-label="先攻 11回に1点追加">0</button></td><td><button class="inning" type="button" data-team="0" data-inning="11" aria-label="先攻 12回に1点追加">0</button></td><td><button class="inning" type="button" data-team="0" data-inning="12" aria-label="先攻 13回に1点追加">0</button></td><td><button class="inning" type="button" data-team="0" data-inning="13" aria-label="先攻 14回に1点追加">0</button></td><td><button class="inning" type="button" data-team="0" data-inning="14" aria-label="先攻 15回に1点追加">0</button></td><td class="total" id="total-0">0</td></tr>
+            <tr><th class="team"><span class="team-name">後攻</span></th><td><button class="inning" type="button" data-team="1" data-inning="0" aria-label="後攻 1回に1点追加">0</button></td><td><button class="inning" type="button" data-team="1" data-inning="1" aria-label="後攻 2回に1点追加">0</button></td><td><button class="inning" type="button" data-team="1" data-inning="2" aria-label="後攻 3回に1点追加">0</button></td><td><button class="inning" type="button" data-team="1" data-inning="3" aria-label="後攻 4回に1点追加">0</button></td><td><button class="inning" type="button" data-team="1" data-inning="4" aria-label="後攻 5回に1点追加">0</button></td><td><button class="inning" type="button" data-team="1" data-inning="5" aria-label="後攻 6回に1点追加">0</button></td><td><button class="inning" type="button" data-team="1" data-inning="6" aria-label="後攻 7回に1点追加">0</button></td><td><button class="inning" type="button" data-team="1" data-inning="7" aria-label="後攻 8回に1点追加">0</button></td><td><button class="inning" type="button" data-team="1" data-inning="8" aria-label="後攻 9回に1点追加">0</button></td><td><button class="inning" type="button" data-team="1" data-inning="9" aria-label="後攻 10回に1点追加">0</button></td><td><button class="inning" type="button" data-team="1" data-inning="10" aria-label="後攻 11回に1点追加">0</button></td><td><button class="inning" type="button" data-team="1" data-inning="11" aria-label="後攻 12回に1点追加">0</button></td><td><button class="inning" type="button" data-team="1" data-inning="12" aria-label="後攻 13回に1点追加">0</button></td><td><button class="inning" type="button" data-team="1" data-inning="13" aria-label="後攻 14回に1点追加">0</button></td><td><button class="inning" type="button" data-team="1" data-inning="14" aria-label="後攻 15回に1点追加">0</button></td><td class="total" id="total-1">0</td></tr>
+          </tbody>
+        </table>
       </div>
-      <div class="actions">
-        <button class="reset" type="button" id="reset">リセット</button>
-      </div>
+      <div class="actions"><button class="reset" type="button" id="reset">リセット</button></div>
     </section>
-    <p class="hint">各チームの「＋１」を押すと得点が加算されます。</p>
+    <p class="hint">各回の数字を押すと、その回に1点追加されます。<br>15回まで入力でき、Rに合計得点が表示されます。左右にスクロールできます。</p>
   </main>
   <script>
     (() => {
-      let home = 0;
-      let away = 0;
-      const homeDisplay = document.getElementById('home-score');
-      const awayDisplay = document.getElementById('away-score');
+      const scores = [Array(15).fill(0), Array(15).fill(0)];
+      const buttons = document.querySelectorAll(".inning");
       const render = () => {
-        homeDisplay.textContent = home;
-        awayDisplay.textContent = away;
+        buttons.forEach(button => {
+          const team = Number(button.dataset.team);
+          const inning = Number(button.dataset.inning);
+          button.textContent = scores[team][inning];
+        });
+        scores.forEach((row,team) => {
+          document.getElementById("total-" + team).textContent = row.reduce((sum,value) => sum + value,0);
+        });
       };
-      document.getElementById('home-add').addEventListener('click', () => { home += 1; render(); });
-      document.getElementById('away-add').addEventListener('click', () => { away += 1; render(); });
-      document.getElementById('reset').addEventListener('click', () => {
-        if (home === 0 && away === 0) return;
-        if (window.confirm('両チームの得点を０に戻しますか？')) { home = 0; away = 0; render(); }
+      buttons.forEach(button => button.addEventListener("click", () => {
+        scores[Number(button.dataset.team)][Number(button.dataset.inning)] += 1;
+        render();
+      }));
+      document.getElementById("reset").addEventListener("click", () => {
+        if (!scores.some(row => row.some(value => value > 0))) return;
+        if (window.confirm("全ての回の得点を0に戻しますか？")) {
+          scores.forEach(row => row.fill(0));
+          render();
+        }
       });
     })();
   </script>
